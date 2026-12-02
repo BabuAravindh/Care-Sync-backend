@@ -5,7 +5,10 @@ const crypto = require('crypto');
 const AppError = require('../utils/AppError');
 
 // This file lives in <backend>/middleware/, so uploads/ sits at the backend root: <backend>/uploads
-const UPLOAD_ROOT = path.join(__dirname, '..', 'uploads');
+// On Vercel the deployment filesystem is read-only; only /tmp is writable (and it is ephemeral).
+const UPLOAD_ROOT = process.env.VERCEL
+  ? path.join(require('os').tmpdir(), 'uploads')
+  : path.join(__dirname, '..', 'uploads');
 
 function makeUpload({ folder, allowed, maxMB }) {
   const dir = path.join(UPLOAD_ROOT, folder);

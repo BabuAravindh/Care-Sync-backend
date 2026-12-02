@@ -4,6 +4,7 @@ const options = {
   dialect: 'postgres',
   logging: false,
   define: { underscored: true },
+  pool: { max: 3, idle: 10000 }, // serverless: keep connections few
 };
 
 // Hosted (Neon on Vercel): use DATABASE_URL with SSL.
