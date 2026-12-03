@@ -1,8 +1,9 @@
 const express = require('express');
-const { getSettings } = require('../controllers/settingsController');
+const { getSettings, getLogo } = require('../controllers/settingsController');
 
 const router = express.Router();
 
 router.get('/', getSettings);
+router.get('/logo', getLogo);
 
 module.exports = router;

@@ -1,22 +1,21 @@
-const path = require('path');
 const express = require('express');
 const cors = require('cors');
-const { UPLOAD_ROOT } = require('./middleware/upload');
 const AppError = require('./utils/AppError');
 const errorHandler = require('./middleware/errorHandler');
+const { lazyHoldExpiry, lazyReminders } = require('./jobs/lazy');
 
 const app = express();
 
 app.use(cors({ origin: process.env.CLIENT_URL }));
 app.use(express.json());
 
-app.use('/uploads/logo', express.static(path.join(UPLOAD_ROOT, 'logo')));
-
 app.get('/api/health', (req, res) => {
   res.json({ success: true, data: { ok: true } });
 });
 
 app.use('/api/auth', require('./routes/auth'));
+app.use(['/api/doctors', '/api/slots', '/api/appointments', '/api/payments'], lazyHoldExpiry);
+app.use(['/api/notifications', '/api/appointments'], lazyReminders);
 app.use('/api/doctors', require('./routes/doctors'));
 app.use('/api/admin', require('./routes/admin'));
 app.use('/api/slots', require('./routes/slots'));

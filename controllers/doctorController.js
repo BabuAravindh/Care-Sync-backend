@@ -5,7 +5,7 @@ const AppError = require('../utils/AppError');
 const asyncHandler = require('../utils/asyncHandler');
 const { calcFee } = require('../utils/fee');
 const { getCommission } = require('../services/settings');
-const { removeFile } = require('../middleware/upload');
+const { saveFile, deleteFile } = require('../services/storage');
 const {
   validateDoctorRegisterFields,
   validateSpecialization,
@@ -33,6 +33,7 @@ function toDoctorObject(profile, commission) {
 exports.registerDoctor = asyncHandler(async (req, res) => {
   if (!req.file) throw new AppError('Certificate is required', 400);
 
+  let certificatePath = null;
   try {
     const { name, email, password, specialization, fee, experienceYears, bio } =
       validateDoctorRegisterFields(req.body);
@@ -41,6 +42,7 @@ exports.registerDoctor = asyncHandler(async (req, res) => {
     if (existing) throw new AppError('Email already registered', 409);
 
     const passwordHash = await bcrypt.hash(password, 10);
+    certificatePath = await saveFile('certificates', req.file);
 
     await sequelize.transaction(async (t) => {
       const user = await User.create({ name, email, passwordHash, role: 'doctor' }, { transaction: t });
@@ -50,7 +52,7 @@ exports.registerDoctor = asyncHandler(async (req, res) => {
         experienceYears,
         bio,
         fee,
-        certificatePath: 'certificates/' + req.file.filename,
+        certificatePath,
         status: 'pending',
       }, { transaction: t });
     });
@@ -60,7 +62,7 @@ exports.registerDoctor = asyncHandler(async (req, res) => {
       data: { message: 'Registration submitted. You can log in after the admin approves your account.' },
     });
   } catch (err) {
-    removeFile(req.file);
+    await deleteFile(certificatePath);
     throw err;
   }
 });

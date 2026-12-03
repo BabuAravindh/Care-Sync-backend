@@ -1,9 +1,8 @@
-const path = require('path');
 const { Op } = require('sequelize');
 const { sequelize, User, DoctorProfile, Appointment, Slot } = require('../models');
 const AppError = require('../utils/AppError');
 const asyncHandler = require('../utils/asyncHandler');
-const { UPLOAD_ROOT } = require('../middleware/upload');
+const { sendStoredFile } = require('../services/storage');
 const { notify } = require('../services/notification');
 const { deactivateAccount } = require('../services/accountService');
 const { APPT_INCLUDE, serializeAppointment } = require('../services/appointmentService');
@@ -95,7 +94,8 @@ exports.rejectDoctor = asyncHandler(async (req, res) => {
 exports.getCertificate = asyncHandler(async (req, res) => {
   const profile = await DoctorProfile.findByPk(req.params.id);
   if (!profile) throw new AppError('Doctor not found', 404);
-  res.sendFile(path.join(UPLOAD_ROOT, profile.certificatePath));
+  const sent = await sendStoredFile(res, profile.certificatePath);
+  if (!sent) throw new AppError('Certificate file not found', 404);
 });
 
 exports.deactivateDoctor = asyncHandler(async (req, res) => {
